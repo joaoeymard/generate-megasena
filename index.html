@@ -7,13 +7,13 @@
   <title>Gerador de MegaSena</title>
 
   <meta name="title" content="Gerador de MegaSena" />
-  <meta name="description" content="Gere um jogo e aumente suas chances" />
+  <meta name="description" content="Explore resultados históricos e compare estratégias em simulações." />
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://joaoeymard.github.io/generate-megasena/" />
   <meta property="og:title" content="Gerador de MegaSena" />
-  <meta property="og:description" content="Gere um jogo e aumente suas chances" />
+  <meta property="og:description" content="Explore resultados históricos e compare estratégias em simulações." />
   <meta property="og:image" itemprop="image"
     content="https://joaoeymard.github.io/generate-megasena/assets/generate-megasena.png?v=1" />
 
@@ -21,7 +21,7 @@
   <meta property="twitter:card" content="summary_large_image" />
   <meta property="twitter:url" content="https://joaoeymard.github.io/generate-megasena/" />
   <meta property="twitter:title" content="Gerador de MegaSena" />
-  <meta property="twitter:description" content="Gere um jogo e aumente suas chances" />
+  <meta property="twitter:description" content="Explore resultados históricos e compare estratégias em simulações." />
   <meta property="twitter:image"
     content="https://joaoeymard.github.io/generate-megasena/assets/generate-megasena.png?v=1" />
 
@@ -36,188 +36,38 @@
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6275916126668970"
      crossorigin="anonymous"></script>
 
-  <link rel="stylesheet" href="lib/bootstrap-5.3.2/css/bootstrap.min.css">
-  <style>
-    html,
-    body {
-      background-color: #222;
-    }
 
-    .bg-dark-page {
-      background-color: #282828;
-    }
-
-    table.table-resultado td {
-      font-family: fantasy;
-      background-color: transparent;
-    }
-
-    table.table-resultado td .dezena {
-      height: 75px;
-      width: 75px;
-    }
-  </style>
+<link rel="stylesheet" href="lab.css">
 </head>
-
 <body>
-
-  <main>
-    <header>
-      <nav class="navbar navbar-expand-lg navbar-dark bg-dark-page">
-        <div class="container-fluid">
-          <a class="navbar-brand" href="#">Gerador de MegaSena</a>
-          <!-- Botão para gerar um novo jogo -->
-          <form class="d-flex" role="search">
-            <a href="https://nubank.com.br/cobrar/34k5f/65889f1b-2c4e-447b-8c5d-3755ca91ee5d" target="_blank"
-              class="btn btn-warning" type="submit">DOE</a>
-          </form>
-        </div>
-      </nav>
-    </header>
-
-    <section>
-      <div class="container">
-
-        <table class="table table-borderless table-resultado my-5" style="font-size: xx-large;">
-          <tbody>
-            <tr>
-              <td>
-                <!-- gif de loading para sinalizar processamento -->
-                <div class="d-flex justify-content-center align-items-center">
-                  <div class="spinner-border text-light" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="row g-2 mb-5">
-          <div class="col-12">
-            <div class="card bg-dark-page text-light border-0">
-              <div class="card-body text-center">
-                <h3 class="card-title m-0 p-0" id="txaGeral"></h3>
-                <p class="card-text m-0 p-0">Probabilidade Geral</p>
-              </div>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card bg-dark-page text-light border-0">
-              <div class="card-body text-center">
-                <h5 class="card-title m-0 p-0" id="txaRepetidas">
-                  </h3>
-                  <p class="card-text m-0 p-0"><small>Dezenas Repetidas</small></p>
-              </div>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card bg-dark-page text-light border-0">
-              <div class="card-body text-center">
-                <h5 class="card-title m-0 p-0" id="txaParesImpares">
-                  </h3>
-                  <p class="card-text m-0 p-0"><small>Pares / Impares</small></p>
-              </div>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card bg-dark-page text-light border-0">
-              <div class="card-body text-center">
-                <h5 class="card-title m-0 p-0" id="txaSomatoria">
-                  </h3>
-                  <p class="card-text m-0 p-0"><small>Somatória</small></p>
-              </div>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card bg-dark-page text-light border-0">
-              <div class="card-body text-center">
-                <h5 class="card-title m-0 p-0" id="txaMedia">
-                  </h3>
-                  <p class="card-text m-0 p-0"><small>Média</small></p>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- Footer com os créditos do autor -->
-    <footer class="text-light text-center py-3">
-      <p class="m-0 p-0">Desenvolvido por <a href="//joaoeymard.dev" target="_blank">João Eymard</a></p>
-    </footer>
-  </main>
-
-  <script src="lib/bootstrap-5.3.2/js/bootstrap.min.js"></script>
-  <script src="lib/numeral.min.js"></script>
-  <script src="lib/axios.min.js"></script>
-  <script src="loterias.js"></script>
-  <script src="index.js"></script>
-
-  <script>
-    function mostrarDezenas(concurso) {
-      const dezenas = concurso.sort();
-      const dezenasHTML = dezenas.map((dezena) => {
-        return `<span class="d-flex justify-content-center align-items-center rounded-circle bg-success text-light mx-auto dezena">${dezena}</span>`;
-      });
-
-      document.querySelector(".table-resultado tbody").innerHTML = `
-        <tr>
-          <td class="text-center">${dezenasHTML[0]}</td>
-          <td class="text-center">${dezenasHTML[1]}</td>
-          <td class="text-center">${dezenasHTML[2]}</td>
-        </tr>
-        <tr>
-          <td class="text-center">${dezenasHTML[3]}</td>
-          <td class="text-center">${dezenasHTML[4]}</td>
-          <td class="text-center">${dezenasHTML[5]}</td>
-        </tr>
-      `;
-    }
-
-    function mostrarTaxas(taxas) {
-      document.querySelector("#txaRepetidas").innerHTML = `${number(taxas[0]).format("0.0%")}`;
-      document.querySelector("#txaParesImpares").innerHTML = `${number(taxas[3]).format("0.0%")}`;
-      document.querySelector("#txaSomatoria").innerHTML = `${number(taxas[1]).format("0.0%")}`;
-      document.querySelector("#txaMedia").innerHTML = `${number(taxas[2]).format("0.0%")}`;
-      document.querySelector("#txaGeral").innerHTML = `${number(taxas[4]).format("0.0%")}`;
-    }
-
-    (async function () {
-      try {
-        const historicoConcursos = await loteriasCaixaAPI.listaResultados();
-        const ultimoConcurso = await loteriasCaixaAPI.ultimoConcurso();
-        const amostra = historicoConcursos.slice(-1000);
-
-        const dezenas = gerarConcursoAleatorio(
-          gerarMapaPossibilidades([...amostra])
-        );
-
-        const txaRepetidas = txaDezenasRepetidasUltimoConcurso(
-          dezenas,
-          ultimoConcurso
-        );
-
-        const txaSomatoria = txaSomatoriaDezenas(dezenas);
-        const txaMedia = txaMediaDezenas(dezenas);
-        const txParesImpares = txaParesImpares(dezenas);
-
-        mostrarDezenas(dezenas);
-        mostrarTaxas([
-          txaRepetidas,
-          txaSomatoria,
-          txaMedia,
-          txParesImpares,
-          txaGeral([txaRepetidas, txaSomatoria, txaMedia, txParesImpares]),
-        ]);
-      } catch (error) {
-        console.log(error);
-      }
-    })();
-  </script>
-
-</body>
-
-</html>
+<header><strong>✳ &nbsp; Mega-Sena</strong><a href="https://nubank.com.br/cobrar/34k5f/65889f1b-2c4e-447b-8c5d-3755ca91ee5d">Apoiar projeto ↗</a></header>
+<main>
+<small>LABORATÓRIO ESTATÍSTICO</small>
+<h1>Teste sua estratégia</h1>
+<p id="status" role="status">Lendo histórico…</p>
+<form id="form">
+<label>Estratégia<select id="mode"><option>Atraso</option><option>Frequência</option><option>Personalizada</option><option>Genética</option><option>Uniforme</option></select></label>
+<label>Janela de análise<select id="windowSize"><option>30</option><option selected>100</option><option>500</option><option>1000</option></select></label>
+<label>Concursos de teste<select id="tests"><option>100</option><option selected>500</option><option>1000</option></select></label>
+<label>Monte Carlo<select id="total"><option>10000</option><option selected>50000</option><option>200000</option></select></label>
+<label>Semente<input id="seed" type="number" required min="0" max="4294967295" value="42"></label>
+<label hidden>Peso da frequência<input id="freq" type="number" required min="-2" max="2" step=".1" value="1"></label>
+<label hidden>Peso do atraso<input id="gap" type="number" required min="-2" max="2" step=".1" value=".5"></label>
+<label hidden>Gerações<select id="generations"><option>5</option><option selected>15</option><option>30</option></select></label>
+<button id="run" disabled>Executar teste →</button>
+</form>
+<p id="note" role="status"></p>
+<div id="output" hidden>
+<section class="hero"><div><small>JOGO GERADO</small><div id="balls"></div><button id="next">Nova semente ↻</button></div>
+<div><b id="model"></b><p id="details"></p>Em sorteios justos, cada combinação tem a mesma chance de acertar as seis dezenas, 1 em 50.063.860.</div></section>
+<div class="grid"><section id="history"></section><section id="simulation"></section></div>
+<section><small id="period"></small><h2>Frequência por dezena</h2>
+<p>Ocorrências na janela mais recente. Quanto mais escuro, mais vezes a dezena apareceu.</p>
+<div id="map"></div>
+<h2>Correlação entre dezenas</h2>
+<label>Primeira <select id="first"></select></label> <label>Segunda <select id="second"></select></label>
+<p id="pair"></p>
+<p>O coeficiente φ mede a associação entre presenças. Sortear sem reposição já produz uma leve correlação negativa esperada (−0,017).</p>
+</section></div>
+<footer>João Eymard · <a href="https://github.com/joaoeymard/generate-megasena">Código e metodologia ↗</a></footer>
+</main><script type="module" src="app.js"></script></body></html>

@@ -1,148 +1,99 @@
-const loteriasCaixaAPI = {
-  listaConcursos,
-  listaResultados,
-  ultimoConcurso,
-};
-
-const number = numeral;
-
-const sum = (arr) => arr.reduce((a, b) => number(a).add(b).value(), 0);
-const multiply = (arr) =>
-  arr.reduce((a, b) => number(a).multiply(b).value(), 0);
-const avg = (arr) => number(sum(arr)).divide(arr.length).value();
-
-const sumPercent = (a, b) =>
-  number(a).add(b).subtract(number(a).multiply(b).value()).value();
-
-function calcularAtrasoDezena(dezena, concursos) {
-  concursos = concursos.reverse();
-
-  const atrasos = [];
-  let ult = concursos[0].concurso;
-
-  for (const concurso of concursos) {
-    if (concurso.dezenas.includes(dezena)) {
-      atrasos.push(ult - concurso.concurso);
-      ult = concurso.concurso;
+const range = n => Array.from({length:n}, (_,i)=>i)
+export const numbers = range(60).map(i=>i+1)
+export function random(seed) {
+  let x = seed >>> 0
+  return () => {
+    x = (x + 0x6D2B79F5) >>> 0
+    let t = Math.imul(x ^ x>>>15, x|1)
+    t ^= t + Math.imul(t ^ t>>>7, t|61)
+    return ((t ^ t>>>14) >>> 0) / 4294967296
+  }
+}
+export function features(rows) {
+  const count = Array(61).fill(0), gap = Array(61).fill(rows.length)
+  rows.forEach((row,i)=>row.forEach(n=>{
+    count[n]++
+    gap[n]=rows.length-i-1
+  }))
+  return {count,gap,size:rows.length}
+}
+export function weights({count,gap,size},[frequency,delay]) {
+  return numbers.map(n=>Math.exp(frequency*Math.log((count[n]+1)/(size/10+1))
+    +delay*Math.log(Math.max(1,gap[n])/10)))
+}
+const uniform = numbers.map(()=>1)
+export function ticket(rng,w=uniform) {
+  const pool=w.slice(), out=[]
+  while(out.length<6) {
+    let p=rng()*pool.reduce((a,b)=>a+b,0)
+    let i=0
+    while(i<59 && p>=pool[i]) p-=pool[i++]
+    if(!pool[i]) i=pool.findLastIndex(v=>v>0)
+    out.push(i+1)
+    pool[i]=0
+  }
+  return out.sort((a,b)=>a-b)
+}
+export function correlation(rows,a,b) {
+  let x=0,y=0,z=0
+  for(const row of rows) {
+    const u=row.includes(a),v=row.includes(b)
+    x+=u; y+=v; z+=u*v
+  }
+  const n=rows.length
+  return {both:z,phi:(n*z-x*y)/Math.sqrt(x*y*(n-x)*(n-y))}
+}
+const hits=(a,b)=>a.filter(n=>b.includes(n)).length
+function compare(total,trial) {
+  const bins=[range(7).fill(0),range(7).fill(0)]
+  let delta=0,squares=0
+  for(let i=0;i<total;i++){
+    const [a,b,target]=trial(i)
+    const x=hits(a,target),y=hits(b,target)
+    bins[0][x]++; bins[1][y]++
+    delta+=x-y; squares+=(x-y)**2
+  }
+  return {bins,mean:bins.map(row=>row.reduce((s,c,i)=>s+c*i,0)/total),
+    difference:delta/total,se:Math.sqrt(Math.max(0,squares-delta**2/total)/(total*(total-1)))}
+}
+export function backtest(rows,{window,tests,seed},genes) {
+  const strategy=random(seed), control=random(seed^0x531adc)
+  return compare(tests,i=>{
+    const t=rows.length-tests+i
+    const past=features(rows.slice(t-window,t))
+    return [ticket(strategy,weights(past,genes)),ticket(control),rows[t]]
+  })
+}
+export function monteCarlo(w,seed,total) {
+  const draws=random(seed^0x36413), strategy=random(seed^0x8192), control=random(seed^0x1435)
+  return compare(total,()=>[ticket(strategy,w),ticket(control),ticket(draws)])
+}
+// Optimize average log score of the six observed numbers on rolling training windows.
+export function evolve(training,window,seed,generations) {
+  const rng=random(seed^0x395a)
+  const samples=range(100).map(i=>{
+    const t=training.length-100+i
+    return [features(training.slice(t-window,t)),training[t]]
+  })
+  function score(g) {
+    let sum=0
+    for(const [past,row] of samples){
+      const w=weights(past,g), total=w.reduce((a,b)=>a+b)
+      for(const n of row) sum+=Math.log(60*w[n-1]/total)
     }
+    return sum/600
   }
-
-  return {
-    atrasos,
-    media: avg(atrasos) || 0,
-    atual: atrasos[0] || 0,
-  };
-}
-
-function gerarMapaPossibilidades(concursos) {
-  let resultados = [];
-
-  for (let i = 1; i <= 60; i++) {
-    const dezena = i.toString().padStart(2, "0");
-    const { atual } = calcularAtrasoDezena(dezena, [...concursos]);
-
-    resultados = resultados.concat([...Array(atual || 1)].map((e) => dezena));
+  let pop=[[0,0],...range(19).map(()=>[rng()*4-2,rng()*4-2])]
+  const trace=[]
+  for(let i=0;i<generations;i++){
+    const ranked=pop.map(g=>({g,score:score(g)})).sort((a,b)=>b.score-a.score)
+    trace.push(ranked[0].score)
+    const elite=ranked.slice(0,5).map(x=>x.g)
+    const pick=()=>elite[Math.floor(rng()*5)]
+    pop=[...elite,...range(15).map(()=>{
+      const a=pick(),b=pick()
+      return a.map((v,j)=>Math.min(2,Math.max(-2,(rng()<.5?v:b[j])+(rng()<.5?rng()-.5:0))))
+    })]
   }
-
-  return resultados;
-}
-
-function selecionarDezenaAleatoria(desconsiderar, possibilidades) {
-  possibilidades = possibilidades.filter((e) => !desconsiderar.includes(e));
-  return possibilidades[Math.floor(Math.random() * possibilidades.length)];
-}
-
-function gerarConcursoAleatorio(possibilidades) {
-  const dezenas = [];
-  for (let i = 0; i < 6; i++) {
-    dezenas.push(selecionarDezenaAleatoria(dezenas, possibilidades));
-  }
-
-  return dezenas;
-}
-
-function txaDezenasRepetidasUltimoConcurso(concurso, ultimoConcurso) {
-  const { dezenas } = ultimoConcurso;
-  const qtDezenasIguais = concurso.filter((e) => dezenas.includes(e)).length;
-
-  return {
-    0: 0.52,
-    1: 0.39,
-    2: 0.0817,
-    3: 0.0075,
-    4: 0.0004,
-    5: 0.0004,
-    6: 0.00001,
-  }[qtDezenasIguais];
-}
-
-function txaSomatoriaDezenas(concurso) {
-  const soma = sum(concurso);
-
-  if (soma < 63) {
-    return 0.00001;
-  } else if (soma < 104) {
-    return 0.0214;
-  } else if (soma < 145) {
-    return 0.1544;
-  } else if (soma < 186) {
-    return 0.3473;
-  } else if (soma < 227) {
-    return 0.3323;
-  } else if (soma < 268) {
-    return 0.1285;
-  } else if (soma < 309) {
-    return 0.0154;
-  } else if (soma < 350) {
-    return 0.0007;
-  } else {
-    return 0.00001;
-  }
-}
-
-function txaMediaDezenas(concurso) {
-  const media = avg(concurso);
-
-  if (media < 11) {
-    return 0.00001;
-  } else if (media < 19) {
-    return 0.043;
-  } else if (media < 27) {
-    return 0.248;
-  } else if (media < 35) {
-    return 0.461;
-  } else if (media < 43) {
-    return 0.221;
-  } else if (media < 56) {
-    return 0.027;
-  } else {
-    return 0.00001;
-  }
-}
-
-function txaParesImpares(concurso) {
-  const pares = concurso.filter((e) => e % 2 === 0).length;
-  const impares = concurso.filter((e) => e % 2 === 1).length;
-
-  if (pares === 0 && impares === 6) {
-    return 0.0112;
-  } else if (pares === 1 && impares === 5) {
-    return 0.0888;
-  } else if (pares === 2 && impares === 4) {
-    return 0.2428;
-  } else if (pares === 3 && impares === 3) {
-    return 0.3057;
-  } else if (pares === 4 && impares === 2) {
-    return 0.2435;
-  } else if (pares === 5 && impares === 1) {
-    return 0.0963;
-  } else if (pares === 6 && impares === 0) {
-    return 0.0116;
-  } else {
-    return 0.00001;
-  }
-}
-
-function txaGeral(taxas) {
-  return taxas.reduce((a, b) => sumPercent(a, b));
+  return {genes:pop[0],trace}
 }
