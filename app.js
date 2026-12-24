@@ -1,8 +1,7 @@
-import {features,correlation,numbers} from './index.js?v=3'
+import {features,correlation,numbers} from './index.js?v=5'
 import {cached,parse,sync} from './loterias.js?v=3'
 const $=id=>document.getElementById(id)
 const val=id=>Number($(id).value)
-const fmt=n=>n.toFixed(3).replace('.',',')
 const pad=n=>String(n).padStart(2,'0')
 let rows, sample, worker
 const quantity=n=>n.toLocaleString('pt-BR')
@@ -45,13 +44,31 @@ $('form').onchange=$('form').oninput=()=>{
   modes()
   $('note').textContent='Toque em “Gerar jogo e comparar” para aplicar suas escolhas.'
 }
-function report(id,title,description,r){
+function breakdown(r,label){
+  const names=['Nenhum','1 número','2 números','3 números','4 · Quadra','5 · Quina','6 · Sena']
+  return '<table><thead><tr><th>Acertos</th><th>'+label+'</th><th>Ao acaso</th></tr></thead><tbody>'+
+    r.bins[0].map((n,i)=>'<tr><td>'+names[i]+'</td><td>'+quantity(n)+'</td><td>'+quantity(r.bins[1][i])+'</td></tr>').join('')+
+    '</tbody></table><p>Cada linha mostra em quantos sorteios isso aconteceu.</p>'
+}
+function report(id,r,label,extra='',randomChoice=false){
+  const fixed=id==='simulation'
   const total=r.bins[0].reduce((a,b)=>a+b)
-  $(id).innerHTML='<small>'+title+'</small><h2>'+fmt(r.mean[0])+' acertos por jogo</h2><p>'+description+'</p>'+
-  '<table><tr><th>Acertos</th><th>Estratégia</th><th>Aleatório</th></tr>'+
-  r.bins[0].map((n,i)=>'<tr><td>'+i+'</td><td style="--v:'+100*n/total+'%">'+n+'</td><td>'+r.bins[1][i]+'</td></tr>').join('')+
-  '<tr><th>Média</th><th>'+fmt(r.mean[0])+'</th><th>'+fmt(r.mean[1])+'</th></tr></table>'+
-  '<details><summary>Detalhes estatísticos</summary><p>Diferença média de '+fmt(r.difference)+' acertos. Erro padrão estimado de '+fmt(r.se)+'.</p></details>'
+  const hits=r.bins.map(row=>row.reduce((s,n,i)=>s+n*i,0))
+  const prizes=r.bins.map(row=>row[4]+row[5]+row[6])
+  const title=fixed?'Seu jogo em '+quantity(total)+' simulações':'O método em '+quantity(total)+' sorteios reais'
+  const outcome=prizes[0]===0?'Nenhum sorteio com 4 ou mais acertos':
+    '4 ou mais acertos em '+quantity(prizes[0])+(prizes[0]===1?' sorteio':' sorteios')
+  const diff=prizes[0]-prizes[1]
+  const comparison=diff===0?'Empate com o jogo ao acaso.':quantity(Math.abs(diff))+
+    (Math.abs(diff)===1?' vez':' vezes')+(diff>0?' a mais':' a menos')+' que o jogo ao acaso.'
+  const context=fixed?'Os mesmos seis números em cada sorteio.':randomChoice?
+    'Dois jogos ao acaso por sorteio.':'Um novo jogo antes de cada sorteio passado.'
+  $(id).innerHTML='<small>'+title+'</small><h2>'+outcome+'</h2>'+
+    '<p>'+comparison+' '+context+'</p>'+
+    '<table><thead><tr><th>Resultado</th><th>'+label+'</th><th>Ao acaso</th></tr></thead>'+
+    '<tbody><tr><td>Acertos somados</td><td>'+quantity(hits[0])+'</td><td>'+quantity(hits[1])+'</td></tr>'+
+    '<tr><td>Sorteios com 4 ou mais</td><td>'+quantity(prizes[0])+'</td><td>'+quantity(prizes[1])+'</td></tr></tbody></table>'+
+    '<details><summary>Ver de 0 a 6 acertos</summary>'+breakdown(r,label)+extra+'</details>'
 }
 for(const id of ['first','second']){
   $(id).innerHTML=numbers.map(n=>'<option>'+pad(n)+'</option>').join('')
@@ -60,8 +77,8 @@ for(const id of ['first','second']){
 $('second').selectedIndex=1
 function pair(){
   const a=val('first'),b=val('second')
-  const {both,phi}=correlation(sample,a,b)
-  $('pair').textContent=a===b?'Escolha duas dezenas diferentes.':both+' ocorrências juntas · φ '+(Number.isFinite(phi)?fmt(phi):'indefinido por falta de variação')
+  const {both}=correlation(sample,a,b)
+  $('pair').textContent=a===b?'Escolha duas dezenas diferentes.':quantity(both)+(both===1?' vez':' vezes')+' em '+quantity(sample.length)+' sorteios.'
 }
 function run(){
   worker?.terminate()
@@ -71,32 +88,28 @@ function run(){
   const preferences=$('freqText').textContent+' / '+$('gapText').textContent
   $('note').textContent='Simulando…'
   $('output').hidden=true
-  worker=new Worker('./worker.js?v=3',{type:'module'})
+  worker=new Worker('./worker.js?v=5',{type:'module'})
   worker.onerror=()=>{$('note').textContent='Falha na simulação. Tente novamente.'}
   worker.onmessage=({data:r})=>{
     $('note').textContent=''
     $('output').hidden=false
     $('balls').innerHTML=r.game.map(n=>'<b>'+pad(n)+'</b>').join('')
-    $('model').textContent=name+' · Código '+c.seed+' · Dados até o concurso '+rows.length
-    $('details').textContent=mode===2 ? preferences : explanations[mode]
+    const fallback=c.hybrid && !r.fit.active
+    const randomChoice=fallback || mode===4
+    $('model').textContent=fallback?'Jogo escolhido ao acaso':name
+    $('details').textContent=fallback?'Na avaliação inicial, combinar os critérios não superou a média esperada ao acaso.':'A comparação vale só para este teste.'
     const panel=$('evaluation')
-    panel.hidden=!c.hybrid
+    panel.hidden=false
+    panel.innerHTML='<p>Código '+c.seed+' · Concursos '+(rows.length-c.tests+1)+' a '+rows.length+
+      ' · Chance de acertar os seis: 1 em 50.063.860.</p>'
+    if(mode===2) panel.innerHTML+='<p>'+preferences+'</p>'
     if(c.hybrid){
-      const {active,average,genes,training}=r.fit
-      $('details').textContent='Validação em 200 concursos: '+fmt(average)+' acertos por jogo. '+
-        (active?'Modelo combinado em uso.':'Sem ganho sobre 0,600. Escolha ao acaso.')
       const rate=(100*r.rate).toLocaleString('pt-BR',{maximumFractionDigits:3})
-      panel.innerHTML='<small>ESTRATÉGIA COMBINADA</small><h2>'+rate+
-        '% das séries aleatórias igualaram ou superaram o modelo combinado</h2>'+
-        '<p>O candidato obteve '+fmt(r.candidateMean)+' acertos por jogo no teste final. '+(active?'A tabela mostra o candidato.':'Como ele falhou na validação, a tabela compara dois métodos uniformes.')+'</p>'+
-        '<p>Monte Carlo simulou '+c.total+' séries de '+c.tests+' concursos justos. Uma taxa baixa também pode surgir por acaso, especialmente após testar várias configurações.</p>'+
-        '<details><summary>Como o sistema calculou</summary><p>Treino: '+training+' concursos · '+c.generations+' gerações. Validação encerrada no concurso '+(rows.length-c.tests)+'. O teste abaixo ficou fora de ambas as etapas.</p>'+
-        '<p>Pesos do candidato '+(active?'selecionado':'descartado')+' (não são probabilidades): '+
-        ['frequência na janela','frequência recente','atraso','correlação com o último sorteio'].map((label,i)=>label+' '+fmt(genes[i])).join(' · ')+'.</p></details>'
+      panel.innerHTML+='<p>Em '+rate+'% dos testes, o acaso igualou ou superou o método combinado'+(fallback?' descartado':'')+'.</p>'
     }
-    report('history','SORTEIOS REAIS','Concursos '+(rows.length-c.tests+1)+' a '+rows.length+'. Um jogo por método e concurso, usando apenas os '+c.window+' resultados anteriores.',r.history)
-    report('simulation','SORTEIOS SIMULADOS',c.hybrid?c.total+' sorteios simulados com o jogo exibido fixo e um novo jogo ao acaso por rodada.':c.total+' sorteios simulados. A cada rodada, dois novos jogos enfrentam o mesmo sorteio. Média teórica de 0,600.',r.simulation)
-    if(c.hybrid && !r.fit.active) $('history').querySelector('th:nth-child(2)').textContent='Uniforme'
+    const extra=r.fixed?'<details><summary>Se o jogo variasse a cada simulação</summary>'+breakdown(r.simulation,'Método')+'</details>':''
+    report('simulation',r.fixed||r.simulation,'Seu jogo',extra)
+    report('history',r.history,randomChoice?'Jogo A':'Método','',randomChoice)
     sample=rows.slice(-c.window)
     $('period').textContent='ÚLTIMOS '+c.window+' CONCURSOS DA BASE'
     const {count}=features(sample), max=Math.max(...count)

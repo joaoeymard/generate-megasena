@@ -46,3 +46,13 @@ form input[type=range]{accent-color:#006747;padding:0;margin:0}
 #defaults{background:transparent;color:#006747;margin:0;height:auto;padding:6px}
 #run{font-size:16px;margin:0;height:48px}
 @media(max-width:750px){.settings{grid-template-columns:1fr;gap:18px}header{margin-bottom:20px}form select{padding-inline:6px}}
+.grid small{display:block;text-transform:uppercase;letter-spacing:1px}
+.grid h2{font-size:clamp(21px,3vw,28px);line-height:1.2;margin-top:10px}
+.grid table{table-layout:fixed}
+.grid th:first-child{width:43%}
+.grid th,.grid td{padding:10px 3px}
+.grid td:nth-child(2){background:#edf7ee;color:#07593c;font-weight:700}
+.grid details{margin-top:8px}
+.grid summary,.more summary{font-size:14px}
+.more{padding-block:6px}
+@media(max-width:370px){.grid table{font-size:12px}}

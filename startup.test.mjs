@@ -15,14 +15,14 @@ test('local startup and first game with a hanging network',async t=>{
   t.mock.timers.enable({apis:['setTimeout']})
   globalThis.self={}
   const src=html.match(/type="module" src="([^"]+)"/)[1]
-  let done
+  let done, reply
   const result=new Promise(resolve=>{done=resolve})
   globalThis.Worker=class {
     constructor(url){this.url=url}
     terminate(){}
     async postMessage(data){
       assert.equal(data.rows.length,2797)
-      globalThis.postMessage=data=>{this.onmessage({data});done()}
+      globalThis.postMessage=data=>{reply=data;this.onmessage({data});done()}
       await import(this.url)
       self.onmessage({data})
     }
@@ -34,6 +34,18 @@ test('local startup and first game with a hanging network',async t=>{
   for(const mode of [0,1,2,3,4,5]){
     elements.mode.selectedIndex=mode
     elements.form.onchange()
+    elements.generations.value=5
+    elements.freq.value=1
+    elements.gap.value=.5
+    const rendered=new Promise(resolve=>{done=resolve})
+    elements.form.onsubmit({preventDefault(){}})
+    await rendered
+    const bins=(mode===5?reply.simulation:reply.fixed).bins[0]
+    const high=bins.slice(4).reduce((a,b)=>a+b)
+    assert.match(elements.simulation.innerHTML,/Seu jogo em 10.000 simulações/)
+    assert.ok(elements.simulation.innerHTML.includes('Sorteios com 4 ou mais</td><td>'+high+'</td>'))
+    assert.match(elements.history.innerHTML,/O método em 100 sorteios reais/)
+    assert.match(elements.simulation.innerHTML,/6 · Sena/)
     assert.ok(elements.explain.textContent)
     assert.equal(elements.freq.disabled,mode!==2)
     assert.equal(elements.gap.disabled,mode!==2)

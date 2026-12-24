@@ -37,7 +37,7 @@
      crossorigin="anonymous"></script>
 
 
-<link rel="stylesheet" href="lab.css?v=4">
+<link rel="stylesheet" href="lab.css?v=5">
 </head>
 <body>
 <header><strong>✳ &nbsp; Mega-Sena</strong><a href="https://nubank.com.br/cobrar/34k5f/65889f1b-2c4e-447b-8c5d-3755ca91ee5d">Apoiar projeto ↗</a></header>
@@ -89,15 +89,16 @@
 <p id="note" role="status"></p>
 <div id="output" hidden>
 <section class="hero"><div><small>JOGO GERADO</small><div id="balls"></div><button id="next">Variar o jogo ↻</button></div>
-<div><b id="model"></b><p id="details"></p>Em sorteios justos, cada combinação tem a mesma chance de acertar as seis dezenas, 1 em 50.063.860.</div></section>
-<section id="evaluation" hidden></section><div class="grid"><section id="history"></section><section id="simulation"></section></div>
-<section><small id="period"></small><h2>Frequência por dezena</h2>
+<div><b id="model"></b><p id="details"></p>A chance de acertar os seis continua igual para qualquer jogo.</div></section>
+<div class="grid"><section id="simulation"></section><section id="history"></section></div>
+<section class="more"><details><summary>Ver mais sobre os números e o método</summary>
+<div id="evaluation" hidden></div><small id="period"></small><h2>Frequência por dezena</h2>
 <p>Ocorrências na janela mais recente. Quanto mais escuro, mais vezes a dezena apareceu.</p>
 <div id="map"></div>
-<h2>Correlação entre dezenas</h2>
+<h2>Quantas vezes saíram juntos?</h2>
 <label>Primeira <select id="first"></select></label> <label>Segunda <select id="second"></select></label>
 <p id="pair"></p>
-<p>O coeficiente φ mede a associação entre presenças. Sortear sem reposição já produz uma leve correlação negativa esperada (−0,017).</p>
+</details>
 </section></div>
 <footer>João Eymard · <a href="https://github.com/joaoeymard/generate-megasena">Código e metodologia ↗</a></footer>
 </main>
@@ -2909,5 +2910,5 @@
   }
   setTimeout(startupFailure,12000)
 </script>
-<script type="module" src="./app.js?v=4" onerror="startupFailure()"></script>
+<script type="module" src="./app.js?v=5" onerror="startupFailure()"></script>
 </body></html>
