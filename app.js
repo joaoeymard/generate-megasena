@@ -1,10 +1,24 @@
-import {features,correlation,numbers} from './index.js?v=5'
+import {choose,price,money} from './budget.js?v=6'
+import {features,correlation,numbers} from './index.js?v=6'
 import {cached,parse,sync} from './loterias.js?v=3'
 const $=id=>document.getElementById(id)
 const val=id=>Number($(id).value)
 const pad=n=>String(n).padStart(2,'0')
 let rows, sample, worker
 const quantity=n=>n.toLocaleString('pt-BR')
+const cash=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0,minimumFractionDigits:0})
+const simpleLabel=n=>n===6?'1 jogo simples':quantity(choose(n,6))+' jogos simples'
+function help(id,title,text){
+  $(id).onclick=()=>{
+    $('topic').textContent=title
+    $('answer').textContent=text
+    $('guide').showModal()
+  }
+}
+$('closeGuide').onclick=()=>$('guide').close()
+help('budgetHelp','Mesmo valor, duas escolhas','Um jogo de 8 dezenas reúne 28 combinações de 6. Com o mesmo valor, o simulador também monta 28 jogos simples diferentes ao acaso. A chance de sena é igual. O que muda é como os prêmios menores se distribuem.')
+help('cashHelp','Como calculamos o saldo','Cada combinação de 6 custa R$ 6. Somamos os prêmios e descontamos o custo de todos os sorteios. Os valores são exemplos editáveis, inclusive no histórico. Na prática, os prêmios variam e podem ser divididos.')
+help('winsHelp','Como ler a comparação','Um sorteio pode render vários prêmios. Com 8 dezenas e 6 acertos, por exemplo, são 1 sena, 12 quinas e 15 quadras. Isso conta como um único sorteio premiado. As simulações repetem os jogos. No histórico, o método gera um jogo por concurso e os simples ficam fixos.')
 const explanations=[
   'Dá preferência aos números que estão há mais sorteios sem aparecer.',
   'Dá preferência aos números que mais apareceram no período escolhido.',
@@ -22,6 +36,9 @@ function preference(id,low,high){
 }
 function modes(){
   const mode=$('mode').selectedIndex
+  const n=val('size')
+  $('price').textContent=cash(price(n))
+  $('budget').textContent='Compare com '+simpleLabel(n)+' pelo mesmo valor.'
   $('explain').textContent=explanations[mode]
   preference('freq','Saíram menos vezes','Saíram mais vezes')
   preference('gap','Saíram recentemente','Há mais tempo sem sair')
@@ -34,6 +51,10 @@ function modes(){
     $(id).disabled=hide
   }
 }
+$('form').addEventListener('invalid',e=>{
+  const group=e.target.closest('details')
+  if(group) group.open=true
+},true)
 modes()
 $('defaults').onclick=()=>{
   $('form').reset()
@@ -42,33 +63,38 @@ $('defaults').onclick=()=>{
 }
 $('form').onchange=$('form').oninput=()=>{
   modes()
+  $('output').hidden=true
+  worker?.terminate()
   $('note').textContent='Toque em “Gerar jogo e comparar” para aplicar suas escolhas.'
 }
-function breakdown(r,label){
-  const names=['Nenhum','1 número','2 números','3 números','4 · Quadra','5 · Quina','6 · Sena']
-  return '<table><thead><tr><th>Acertos</th><th>'+label+'</th><th>Ao acaso</th></tr></thead><tbody>'+
-    r.bins[0].map((n,i)=>'<tr><td>'+names[i]+'</td><td>'+quantity(n)+'</td><td>'+quantity(r.bins[1][i])+'</td></tr>').join('')+
-    '</tbody></table><p>Cada linha mostra em quantos sorteios isso aconteceu.</p>'
-}
-function report(id,r,label,extra='',randomChoice=false){
+function report(id,r,c,label){
   const fixed=id==='simulation'
-  const total=r.bins[0].reduce((a,b)=>a+b)
-  const hits=r.bins.map(row=>row.reduce((s,n,i)=>s+n*i,0))
-  const prizes=r.bins.map(row=>row[4]+row[5]+row[6])
-  const title=fixed?'Seu jogo em '+quantity(total)+' simulações':'O método em '+quantity(total)+' sorteios reais'
-  const outcome=prizes[0]===0?'Nenhum sorteio com 4 ou mais acertos':
-    '4 ou mais acertos em '+quantity(prizes[0])+(prizes[0]===1?' sorteio':' sorteios')
-  const diff=prizes[0]-prizes[1]
-  const comparison=diff===0?'Empate com o jogo ao acaso.':quantity(Math.abs(diff))+
-    (Math.abs(diff)===1?' vez':' vezes')+(diff>0?' a mais':' a menos')+' que o jogo ao acaso.'
-  const context=fixed?'Os mesmos seis números em cada sorteio.':randomChoice?
-    'Dois jogos ao acaso por sorteio.':'Um novo jogo antes de cada sorteio passado.'
+  const a=r.selected,b=r.simple
+  const payout=book=>money(book,r.cost,c.values)
+  const diff=a.wins-b.wins
+  const title=fixed?'Seu jogo em '+quantity(r.total)+' simulações':'O método em '+quantity(r.total)+' sorteios reais'
+  const outcome=diff===0?'Empate em sorteios com prêmio':
+    quantity(Math.abs(diff))+(Math.abs(diff)===1?' sorteio premiado':' sorteios premiados')+(diff>0?' a mais':' a menos')
+  function table(first,second,other,items){
+    return '<table><thead><tr><th>Resultado</th><th>'+label+'</th><th>'+other+'</th></tr></thead><tbody>'+
+      items.map(([key,get])=>'<tr><td>'+key+'</td><td>'+get(first)+'</td><td>'+get(second)+'</td></tr>').join('')+'</tbody></table>'
+  }
+  const summary=[
+    ['Sorteios com prêmio',x=>quantity(x.wins)],
+    ['Saldo total',x=>cash(payout(x).net)]
+  ]
+  const prizes=[
+    ['Quadras',x=>quantity(x.bins[4])],['Quinas',x=>quantity(x.bins[5])],['Senas',x=>quantity(x.bins[6])],
+    ['Sorteios com vários prêmios',x=>quantity(x.multi)],
+    ['Prêmios em R$',x=>cash(payout(x).gross)],['Custo total',()=>cash(r.cost)]
+  ]
+  const best=Array.from({length:7},(_,i)=>[i+' '+(i===1?'acerto':'acertos'),x=>quantity(x.best[i])])
   $(id).innerHTML='<small>'+title+'</small><h2>'+outcome+'</h2>'+
-    '<p>'+comparison+' '+context+'</p>'+
-    '<table><thead><tr><th>Resultado</th><th>'+label+'</th><th>Ao acaso</th></tr></thead>'+
-    '<tbody><tr><td>Acertos somados</td><td>'+quantity(hits[0])+'</td><td>'+quantity(hits[1])+'</td></tr>'+
-    '<tr><td>Sorteios com 4 ou mais</td><td>'+quantity(prizes[0])+'</td><td>'+quantity(prizes[1])+'</td></tr></tbody></table>'+
-    '<details><summary>Ver de 0 a 6 acertos</summary>'+breakdown(r,label)+extra+'</details>'
+    '<p>'+(fixed?'Mesmos números em todas as rodadas.':'O método escolhe de novo a cada sorteio.')+'</p>'+
+    table(a,b,'Simples',summary)+
+    '<details><summary>Ver prêmios e gastos</summary>'+table(a,b,'Simples',prizes)+'</details>'+
+    '<details><summary>Melhor resultado por sorteio</summary>'+table(a,b,'Simples',best)+'</details>'+
+    (c.size>6?'<details><summary>Comparar com '+c.size+' dezenas ao acaso</summary>'+table(a,r.uniform,'Ao acaso',summary.concat(prizes))+'</details>':'')
 }
 for(const id of ['first','second']){
   $(id).innerHTML=numbers.map(n=>'<option>'+pad(n)+'</option>').join('')
@@ -83,33 +109,33 @@ function pair(){
 function run(){
   worker?.terminate()
   const mode=$('mode').selectedIndex, name=$('mode').value
-  const c={window:val('windowSize'),tests:val('tests'),total:val('total'),seed:val('seed'),
+  const c={size:val('size'),values:['four','five','six'].map(val),window:val('windowSize'),tests:val('tests'),total:val('total'),seed:val('seed'),
     hybrid:mode===5,generations:[3,5].includes(mode)?val('generations'):0,genes:[[0,1],[1,0],[val('freq'),val('gap')],null,[0,0]][mode]}
   const preferences=$('freqText').textContent+' / '+$('gapText').textContent
   $('note').textContent='Simulando…'
   $('output').hidden=true
-  worker=new Worker('./worker.js?v=5',{type:'module'})
+  worker=new Worker('./worker.js?v=6',{type:'module'})
   worker.onerror=()=>{$('note').textContent='Falha na simulação. Tente novamente.'}
   worker.onmessage=({data:r})=>{
     $('note').textContent=''
     $('output').hidden=false
+    $('compareTitle').textContent='1 jogo de '+c.size+' dezenas × '+simpleLabel(c.size)
+    $('odds').textContent='Mesma chance de sena nos dois lados: '+quantity(choose(c.size,6))+' em 50.063.860.'
     $('balls').innerHTML=r.game.map(n=>'<b>'+pad(n)+'</b>').join('')
     const fallback=c.hybrid && !r.fit.active
-    const randomChoice=fallback || mode===4
     $('model').textContent=fallback?'Jogo escolhido ao acaso':name
     $('details').textContent=fallback?'Na avaliação inicial, combinar os critérios não superou a média esperada ao acaso.':'A comparação vale só para este teste.'
     const panel=$('evaluation')
     panel.hidden=false
     panel.innerHTML='<p>Código '+c.seed+' · Concursos '+(rows.length-c.tests+1)+' a '+rows.length+
-      ' · Chance de acertar os seis: 1 em 50.063.860.</p>'
+      ' · '+c.size+' dezenas por jogo.</p>'
     if(mode===2) panel.innerHTML+='<p>'+preferences+'</p>'
     if(c.hybrid){
       const rate=(100*r.rate).toLocaleString('pt-BR',{maximumFractionDigits:3})
       panel.innerHTML+='<p>Em '+rate+'% dos testes, o acaso igualou ou superou o método combinado'+(fallback?' descartado':'')+'.</p>'
     }
-    const extra=r.fixed?'<details><summary>Se o jogo variasse a cada simulação</summary>'+breakdown(r.simulation,'Método')+'</details>':''
-    report('simulation',r.fixed||r.simulation,'Seu jogo',extra)
-    report('history',r.history,randomChoice?'Jogo A':'Método','',randomChoice)
+    report('simulation',r.simulation,c,'Seu jogo')
+    report('history',r.history,c,'Método')
     sample=rows.slice(-c.window)
     $('period').textContent='ÚLTIMOS '+c.window+' CONCURSOS DA BASE'
     const {count}=features(sample), max=Math.max(...count)

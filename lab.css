@@ -56,3 +56,18 @@ form input[type=range]{accent-color:#006747;padding:0;margin:0}
 .grid summary,.more summary{font-size:14px}
 .more{padding-block:6px}
 @media(max-width:370px){.grid table{font-size:12px}}
+.sizeRow,.compareLine{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.sizeRow>*{flex:1;min-width:0}
+.sizeRow>div{text-align:right;font-size:14px}
+#price{display:block;font-size:clamp(19px,5vw,26px)}
+form .compareLine{font-size:14px;color:#365f53}
+.help{border-radius:50%;width:44px;height:44px;padding:0;flex-shrink:0;background:#e0efe8;color:#07593c;margin:0;font-size:18px}
+dialog{width:min(400px,92%);border:0;border-radius:20px;padding:24px;color:#073e34}
+dialog::backdrop{background:#052920aa}
+#balls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:400px}
+#balls b{width:100%;font-size:clamp(14px,3.7vw,22px)}
+.grid th:first-child{width:32%}
+.grid td,.grid th{overflow-wrap:anywhere}
+.grid td{font-size:clamp(12px,2.9vw,14px)}
+.grid table{margin-bottom:6px}
+.grid details+details{margin-top:0;border-top:1px solid #e2ebe6}

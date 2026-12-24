@@ -22,9 +22,10 @@ export function weights({count,gap,size},[frequency,delay]) {
     +delay*Math.log(Math.max(1,gap[n])/10)))
 }
 const uniform = numbers.map(()=>1)
-export function ticket(rng,w=uniform) {
+export function ticket(rng,w=uniform,size=6) {
   const pool=w.slice(), out=[]
-  while(out.length<6) {
+  if(!Number.isInteger(size)||size<6||size>20) throw RangeError('Dezenas inválidas')
+  while(out.length<size) {
     let p=rng()*pool.reduce((a,b)=>a+b,0)
     let i=0
     while(i<59 && p>=pool[i]) p-=pool[i++]
@@ -69,7 +70,7 @@ export function monteCarlo(w,seed,total) {
   return compare(total,()=>[ticket(strategy,w),ticket(control),ticket(draws)])
 }
 // Optimize average log score of the six observed numbers on rolling training windows.
-export function evolve(training,window,seed,generations) {
+export function evolve(training,window,seed,generations,size=6) {
   const rng=random(seed^0x395a)
   const samples=range(100).map(i=>{
     const t=training.length-100+i
@@ -94,6 +95,18 @@ export function evolve(training,window,seed,generations) {
       const a=pick(),b=pick()
       return a.map((v,j)=>Math.min(2,Math.max(-2,(rng()<.5?v:b[j])+(rng()<.5?rng()-.5:0))))
     })]
+  }
+  if(size>6){
+    const candidates=pop.slice(0,5).map(g=>{
+      const draws=random(seed^0xb137)
+      let hits=0
+      for(const [past,row] of samples){
+        const w=weights(past,g)
+        for(let j=0;j<4;j++) hits+=ticket(draws,w,size).filter(n=>row.includes(n)).length
+      }
+      return {g,hits}
+    })
+    pop[0]=candidates.sort((a,b)=>b.hits-a.hits)[0].g
   }
   return {genes:pop[0],trace}
 }
