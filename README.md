@@ -4,7 +4,7 @@ Sirva a raiz com `python3 -m http.server 8080` e acesse http://localhost:8080. O
 
 ## Como reproduzir
 
-Anote o concurso-base, a estratégia, a janela, o tamanho do teste, o número de simulações, a semente e os parâmetros visíveis. Com a mesma base e configuração, os resultados se repetem. Variar o jogo incrementa o valor e refaz a experiência. Para comparar métodos, mantenha a mesma semente e o mesmo período.
+A página sorteia um código ao carregar. Para reproduzir uma rodada, preencha o código anterior. Anote o concurso-base, a estratégia, a janela, o tamanho do teste, o número de simulações, a semente e os parâmetros visíveis. Com a mesma base e configuração, os resultados se repetem. Variar o jogo incrementa o valor e refaz a experiência. Para comparar métodos, mantenha a mesma semente e o mesmo período.
 
 - A cada escolha, o gerador sorteia uma dezena proporcionalmente ao peso e a remove da rodada. O peso é proporcional a (ocorrências + 1) elevado ao expoente de frequência vezes max(1, atraso) elevado ao expoente de atraso. A ausência na janela inteira conta como atraso igual ao tamanho da janela.
 - Atraso usa (0,1), frequência (1,0), uniforme (0,0). Expoentes negativos invertem a preferência.

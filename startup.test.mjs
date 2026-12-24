@@ -27,7 +27,11 @@ test('local startup and first game with a hanging network',async t=>{
       self.onmessage({data})
     }
   }
+  t.mock.method(crypto,'getRandomValues',array=>{array[0]=123456;return array})
   await import(src)
+  assert.equal(elements.seed.value,'123456')
+  assert.equal(elements.seed.defaultValue,'123456')
+  elements.seed.value='42'
   assert.equal(elements.run.disabled,false)
   await result
   assert.equal(elements.output.hidden,false)
@@ -41,6 +45,7 @@ test('local startup and first game with a hanging network',async t=>{
     const rendered=new Promise(resolve=>{done=resolve})
     elements.form.onsubmit({preventDefault(){}})
     await rendered
+    assert.equal(elements.seed.value,'42')
     assert.equal(reply.game.length,elements.size.value)
     assert.equal(new Set(reply.game).size,elements.size.value)
     assert.match(elements.simulation.innerHTML,/Seu jogo em 10.000 simulações/)

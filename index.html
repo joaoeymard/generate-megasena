@@ -83,8 +83,8 @@
 <select id="total"><option value="10000">10 mil · rápido</option><option selected value="50000">50 mil · padrão</option><option value="200000">200 mil · mais demorado</option></select>
 <span class="hint">Mais simulações deixam a média mais estável. A chance de ganhar continua igual.</span></label>
 <label>Código para repetir o teste
-<input id="seed" type="number" inputmode="numeric" required min="0" max="4294967295" value="42">
-<span class="hint">Pode deixar 42. Com os mesmos dados e escolhas, o mesmo código repete o resultado. Use outro número inteiro de 0 a 4.294.967.295 para variar.</span></label>
+<input id="seed" autocomplete="off" type="number" inputmode="numeric" required min="0" max="4294967295">
+<span class="hint">O código muda ao recarregar a página. Para repetir um teste, use o código anterior com os mesmos dados e escolhas.</span></label>
 </div></details>
 <details><summary>Valores dos prêmios · exemplo</summary>
 <div class="compareLine">Valores fictícios por prêmio, em reais.<button class="help" type="button" id="cashHelp" aria-label="Como calcular o saldo?">?</button></div>
@@ -2929,5 +2929,5 @@
   }
   setTimeout(startupFailure,12000)
 </script>
-<script type="module" src="./app.js?v=7" onerror="startupFailure()"></script>
+<script type="module" src="./app.js?v=8" onerror="startupFailure()"></script>
 </body></html>

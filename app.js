@@ -4,6 +4,15 @@ import {features,correlation,numbers} from './index.js?v=6'
 import {cached,parse,sync} from './loterias.js?v=3'
 const $=id=>document.getElementById(id)
 const val=id=>Number($(id).value)
+function pageCode(){
+  let code=crypto.getRandomValues(new Uint32Array(1))[0]
+  try{
+    if(sessionStorage.getItem('mega-last-code')===String(code)) code=(code+1)>>>0
+    sessionStorage.setItem('mega-last-code',String(code))
+  }catch{ /* Storage may be disabled. */ }
+  return String(code)
+}
+$('seed').defaultValue=$('seed').value=pageCode()
 const pad=n=>String(n).padStart(2,'0')
 let rows, sample, worker
 const quantity=n=>n.toLocaleString('pt-BR')
