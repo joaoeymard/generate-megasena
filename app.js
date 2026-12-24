@@ -1,3 +1,4 @@
+import {labels,rounds} from './methods.js?v=7'
 import {choose,price,money} from './budget.js?v=6'
 import {features,correlation,numbers} from './index.js?v=6'
 import {cached,parse,sync} from './loterias.js?v=3'
@@ -65,6 +66,7 @@ $('form').onchange=$('form').oninput=()=>{
   modes()
   $('output').hidden=true
   worker?.terminate()
+  resetLab()
   $('note').textContent='Toque em “Gerar jogo e comparar” para aplicar suas escolhas.'
 }
 function report(id,r,c,label){
@@ -91,9 +93,9 @@ function report(id,r,c,label){
   const best=Array.from({length:7},(_,i)=>[i+' '+(i===1?'acerto':'acertos'),x=>quantity(x.best[i])])
   $(id).innerHTML='<small>'+title+'</small><h2>'+outcome+'</h2>'+
     '<p>'+(fixed?'Mesmos números em todas as rodadas.':'O método escolhe de novo a cada sorteio.')+'</p>'+
-    table(a,b,'Simples',summary)+
-    '<details><summary>Ver prêmios e gastos</summary>'+table(a,b,'Simples',prizes)+'</details>'+
-    '<details><summary>Melhor resultado por sorteio</summary>'+table(a,b,'Simples',best)+'</details>'+
+    table(a,b,quantity(choose(c.size,6))+(c.size===6?' jogo de 6':' jogos de 6'),summary)+
+    '<details><summary>Ver prêmios e gastos</summary>'+table(a,b,quantity(choose(c.size,6))+(c.size===6?' jogo de 6':' jogos de 6'),prizes)+'</details>'+
+    '<details><summary>Melhor resultado por sorteio</summary>'+table(a,b,quantity(choose(c.size,6))+(c.size===6?' jogo de 6':' jogos de 6'),best)+'</details>'+
     (c.size>6?'<details><summary>Comparar com '+c.size+' dezenas ao acaso</summary>'+table(a,r.uniform,'Ao acaso',summary.concat(prizes))+'</details>':'')
 }
 for(const id of ['first','second']){
@@ -106,10 +108,66 @@ function pair(){
   const {both}=correlation(sample,a,b)
   $('pair').textContent=a===b?'Escolha duas dezenas diferentes.':quantity(both)+(both===1?' vez':' vezes')+' em '+quantity(sample.length)+' sorteios.'
 }
+let lab
+help('methodHelp','Como ler a comparação','Média é quantos números o jogo acertou por sorteio. A última coluna conta em quantos dos cinco períodos a média superou o esperado ao acaso. Uma boa posição não prevê o próximo resultado.')
+help('chanceHelp','Pode ser sorte?','Testamos se a média histórica supera o esperado por acaso. Só destacamos uma diferença quando o valor p ajustado é menor que 5%. Ele considera os cinco métodos comparados, mas não novas tentativas com outros ajustes.')
+function resetLab(){
+  lab?.terminate()
+  $('rank').innerHTML=''
+  $('checkMethods').disabled=false
+  $('checkMethods').textContent='Comparar os 6 métodos'
+}
+function prepareLab(c){
+  $('checkMethods').onclick=()=>{
+    const button=$('checkMethods')
+    button.disabled=true
+    button.textContent='Comparando…'
+    const fail=()=>{
+      button.textContent='Falha ao comparar · tentar de novo'
+      button.disabled=false
+      lab?.terminate()
+    }
+    try{
+      lab=new Worker('./methods-worker.js?v=7',{type:'module'})
+      lab.onerror=fail
+      lab.onmessage=({data})=>{
+        $('rank').innerHTML=ranking(data,c)
+        button.textContent='Comparação concluída'
+        lab.terminate()
+      }
+      lab.postMessage({rows,config:c})
+    }catch{fail()}
+  }
+}
+const decimal=x=>x.toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3})
+function ranking(data,c){
+  const order=labels.map((_,i)=>i).sort((a,b)=>data.real[b].hits-data.real[a].hits)
+  const evidence=order.filter(i=>i!==4&&data.real[i].adjusted<.05)
+  const headline=evidence.length?'Acima do esperado neste teste: '+evidence.map(i=>labels[i]).join(', '):'Nenhum método mostrou vantagem clara'
+  function table(items,group,indices=order){
+    return '<table><thead><tr><th>Método</th>'+items.map(([title])=>'<th>'+title+'</th>').join('')+'</tr></thead><tbody>'+
+      indices.map(i=>'<tr><th scope="row">'+labels[i]+'</th>'+items.map(([,fn])=>'<td>'+fn(group[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+  }
+  const stats=[['Média',x=>decimal(x.avg)],['Acima do acaso',x=>x.above+' de 5']]
+  const prizeTable=group=>table([['Com prêmio',x=>quantity(x.wins)],['Saldo fictício',x=>cash(x.net)]],group)
+  const score=x=>x.adjusted===null?'Referência':x.adjusted<.001?'&lt; 0,1%':(100*x.adjusted).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%'
+  return '<h2>'+headline+'</h2><p>'+quantity(c.tests)+' sorteios reais · '+c.size+' dezenas · esperado ao acaso: '+decimal(c.size/10)+' acertos por jogo.</p>'+
+    table(stats,data.real)+
+    (data.fallback?'<p>Combinado avaliado para comparação. Na geração do jogo, ele não passou na validação.</p>':'')+
+    '<details><summary>Ver os cinco períodos</summary><p>'+c.tests/5+' sorteios por período, do mais antigo ao mais recente.</p>'+
+    order.map(i=>'<p><b>'+labels[i]+'</b><br>'+data.real[i].blocks.map(h=>decimal(h*5/c.tests)).join(' · ')+'</p>').join('')+'</details>'+
+    '<details><summary>Prêmios no histórico</summary>'+prizeTable(data.real)+'</details>'+
+    '<details><summary>Ver '+quantity(rounds)+' simulações por método</summary><p>Novos jogos a cada rodada. A mesma combinação pode se repetir.</p>'+
+    table([['Média',x=>decimal(x.avg)],['Jogos distintos',x=>quantity(x.distinct)]],data.sim)+prizeTable(data.sim)+'</details>'+
+    '<details><summary>Teste contra o acaso</summary><p>O valor p mede quão incomum seria essa média ou uma maior em sorteios justos.</p>'+
+    table([['Valor p ajustado',score]],data.real)+'</details>'
+}
+
 function run(){
+  resetLab()
   worker?.terminate()
   const mode=$('mode').selectedIndex, name=$('mode').value
-  const c={size:val('size'),values:['four','five','six'].map(val),window:val('windowSize'),tests:val('tests'),total:val('total'),seed:val('seed'),
+  const c={steps:val('generations'),custom:[val('freq'),val('gap')],size:val('size'),values:['four','five','six'].map(val),window:val('windowSize'),tests:val('tests'),total:val('total'),seed:val('seed'),
     hybrid:mode===5,generations:[3,5].includes(mode)?val('generations'):0,genes:[[0,1],[1,0],[val('freq'),val('gap')],null,[0,0]][mode]}
   const preferences=$('freqText').textContent+' / '+$('gapText').textContent
   $('note').textContent='Simulando…'
@@ -118,6 +176,7 @@ function run(){
   worker.onerror=()=>{$('note').textContent='Falha na simulação. Tente novamente.'}
   worker.onmessage=({data:r})=>{
     $('note').textContent=''
+    prepareLab(c)
     $('output').hidden=false
     $('compareTitle').textContent='1 jogo de '+c.size+' dezenas × '+simpleLabel(c.size)
     $('odds').textContent='Mesma chance de sena nos dois lados: '+quantity(choose(c.size,6))+' em 50.063.860.'

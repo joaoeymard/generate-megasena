@@ -37,3 +37,11 @@ A taxa de comparação simula séries independentes do tamanho do teste usando a
 Com H acertos, o jogo múltiplo contém C(H,k) × C(N−H,6−k) combinações com exatamente k acertos. Para a carteira simples, o índice de subconjuntos conta quantos jogos contêm cada subconjunto sorteado. A inversão binomial recupera as contagens exatas sem percorrer até 38.760 jogos em cada rodada. O total de sorteios premiados conta uma única vez cada rodada com qualquer prêmio.
 
 O saldo usa valores hipotéticos por combinação premiada menos o custo de todas as rodadas em cada painel, sem rateio real, acumulação ou preços históricos. Os parâmetros financeiros são editáveis. O saldo não estima ganhos futuros.
+
+## Comparação dos seis métodos
+
+O botão após o jogo avalia um jogo de N dezenas por método e por concurso. Todos enfrentam os mesmos resultados e custos. O ajuste automático e o combinado treinam antes do primeiro concurso reservado. A cada passo só os dados anteriores entram nos sinais. Para mostrar a capacidade do combinado, o painel avalia o candidato mesmo se a validação recomendar o sorteio aleatório na tela principal. Os métodos ponderados compartilham números pseudoaleatórios para reduzir variação nas diferenças. O personalizado usa as preferências dos controles e os dois ajustes usam as rodadas selecionadas.
+
+O ranking ordena pela média de dezenas acertadas. A consistência conta blocos consecutivos com média estritamente acima de N/10. As simulações usam cinco sequências de 2.000 sorteios artificiais, iniciadas com a última janela real. Os jogos são recalculados antes de cada sorteio. Repetições naturais são mantidas e informadas. Essa avaliação é independente da quantidade de simulações do jogo fixo.
+
+Sob sorteios independentes e justos, mesmo escolhendo com base no passado, a distribuição condicional dos acertos é hipergeométrica (60, N, 6). O teste unilateral calcula a cauda da soma de acertos por convolução exata. Aplica Bonferroni aos cinco métodos contra a referência teórica, com nível de 5%. Não compara pares nem testa saldos. Não corrige alterações de parâmetros após examinar resultados. A confirmação exige concursos futuros.

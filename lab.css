@@ -71,3 +71,12 @@ dialog::backdrop{background:#052920aa}
 .grid td{font-size:clamp(12px,2.9vw,14px)}
 .grid table{margin-bottom:6px}
 .grid details+details{margin-top:0;border-top:1px solid #e2ebe6}
+#lab{border-color:#b8d9c4}
+#rank h2{font-size:21px;margin-top:18px;line-height:1.25}
+#rank table{table-layout:fixed;margin:8px 0}
+#rank tr>:first-child{width:40%;text-align:left}
+#rank td,#rank th{padding:9px 4px;overflow-wrap:anywhere}
+#rank td:nth-child(2){background:#f0f7f2;font-weight:650}
+#rank details{border-bottom:1px solid #e2ebe6}
+#chanceHelp,#checkMethods:disabled{color:#006747;background:transparent;opacity:1}
+#rank:empty+#chanceHelp{display:none}

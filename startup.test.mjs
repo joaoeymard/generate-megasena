@@ -54,6 +54,13 @@ test('local startup and first game with a hanging network',async t=>{
     assert.equal(elements.gap.disabled,mode!==2)
     assert.equal(elements.generations.disabled,![3,5].includes(mode))
   }
+  const compared=new Promise(resolve=>{done=resolve})
+  elements.checkMethods.onclick()
+  await compared
+  assert.match(elements.rank.innerHTML,/10.000 simulações por método/)
+  assert.match(elements.rank.innerHTML,/Valor p ajustado/)
+  assert.match(elements.rank.innerHTML,/Combinado/)
+  assert.doesNotMatch(elements.rank.innerHTML,/NaN|undefined/)
   elements.freq.value=-2
   elements.gap.value=0
   elements.form.oninput()

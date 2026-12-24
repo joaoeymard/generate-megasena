@@ -37,7 +37,7 @@
      crossorigin="anonymous"></script>
 
 
-<link rel="stylesheet" href="lab.css?v=6">
+<link rel="stylesheet" href="lab.css?v=7">
 </head>
 <body>
 <header><strong>✳ &nbsp; Mega-Sena</strong><a href="https://nubank.com.br/cobrar/34k5f/65889f1b-2c4e-447b-8c5d-3755ca91ee5d">Apoiar projeto ↗</a></header>
@@ -101,6 +101,12 @@
 <div id="output" hidden>
 <section class="hero"><div><small>JOGO GERADO</small><div id="balls"></div><button id="next">Variar o jogo ↻</button></div>
 <div><b id="model"></b><p id="details"></p><span id="odds"></span></div></section>
+<section id="lab">
+<div class="compareLine"><b>Qual método acertou mais?</b><button id="methodHelp" class="help" aria-label="Ajuda sobre os métodos">?</button></div>
+<button id="checkMethods" type="button">Comparar os 6 métodos</button>
+<div id="rank" aria-live="polite"></div>
+<button id="chanceHelp" type="button">Como saber se foi sorte?</button>
+</section>
 <div class="compareLine"><b id="compareTitle"></b><button class="help" id="winsHelp" aria-label="Como interpretar os resultados?">?</button></div>
 <p>Saldo com prêmios fictícios. Ganhar mais vezes não garante lucro.</p>
 <div class="grid"><section id="simulation"></section><section id="history"></section></div>
@@ -2923,5 +2929,5 @@
   }
   setTimeout(startupFailure,12000)
 </script>
-<script type="module" src="./app.js?v=6" onerror="startupFailure()"></script>
+<script type="module" src="./app.js?v=7" onerror="startupFailure()"></script>
 </body></html>
