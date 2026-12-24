@@ -18,3 +18,13 @@ Em sorteios justos e independentes, o número esperado de acertos é 6 × 6/60 =
 ## Dados
 
 [Base inicial](https://github.com/guilhermeasn/loteria.json/blob/master/data/megasena.json) com concursos 1–2797. Cada linha de historico.txt corresponde ao concurso de mesmo número e contém seis dezenas com dois dígitos. Ao abrir, o app tenta conferir o último resultado na [CAIXA](https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena). Para lacunas maiores que dez concursos tenta a API comunitária loteriascaixa-api.herokuapp.com e completa a sequência pela CAIXA. A consulta individual pode demorar na primeira carga. O progresso é salvo a cada dez registros no localStorage. A confirmação se refere apenas ao último resultado. Se a rede ou CORS impedir a consulta, a interface informa o limite da base local. Recarregue para tentar novamente.
+
+## Modo Combinada
+
+A cada previsão o modelo ordena as 60 dezenas e escolhe as seis primeiras, com desempate pela semente. Usa desvios de frequência em duas escalas (janela inteira e último terço), logaritmo de (atraso + 1)/10 e associação com as dezenas do último concurso. Para esta última, estima φ sem incluir o último concurso, ignora autopares e variâncias nulas e desconta a referência −1/59. A associação simultânea é uma hipótese experimental para o próximo concurso.
+
+Antes do teste histórico, o algoritmo reserva 200 concursos para validação e até 400 anteriores para treino. Uma população de 24 vetores evolui por elitismo (6), cruzamento uniforme e mutação por gene (40%, até ±0,25). O objetivo é elevar a pontuação média das dezenas sorteadas em relação às demais, normalizada pela dispersão das pontuações. É uma aproximação para a ordenação, sem garantia de ótimo. A validação exige média superior a 0,6 para ativar o candidato. É um filtro simples, não um teste de significância.
+
+Na avaliação final os pesos ficam fixos. Os sinais são recalculados antes de cada concurso. O painel audita o candidato mesmo se descartado, sem reativá-lo. A tabela histórica usa o método efetivamente selecionado. O jogo exibido é recalculado com os dados mais recentes e fica fixo na tabela Monte Carlo deste modo.
+
+A taxa de comparação simula séries independentes do tamanho do teste usando a distribuição hipergeométrica exata de acertos (60, 6, 6). Exibe (séries com total igual ou superior ao candidato + 1)/(séries + 1). Não corrige testes múltiplos. Alterar parâmetros ou semente após olhar o resultado transforma a amostra em exploratória. Valide com novos concursos.

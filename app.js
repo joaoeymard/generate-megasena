@@ -30,7 +30,7 @@ function modes(){
     'Para cada jogo, considera os '+quantity(val('windowSize'))+' sorteios imediatamente anteriores.'
   $('recap').textContent=quantity(val('tests'))+' sorteios reais e '+quantity(val('total'))+' simulados.'
   for(const id of ['freq','gap','generations']){
-    const hide=mode!==(id==='generations'?3:2)
+    const hide=id==='generations' ? ![3,5].includes(mode) : mode!==2
     $(id).parentElement.hidden=hide
     $(id).disabled=hide
   }
@@ -67,7 +67,7 @@ function run(){
   worker?.terminate()
   const mode=$('mode').selectedIndex, name=$('mode').value
   const c={window:val('windowSize'),tests:val('tests'),total:val('total'),seed:val('seed'),
-    generations:mode===3?val('generations'):0,genes:[[0,1],[1,0],[val('freq'),val('gap')],null,[0,0]][mode]}
+    hybrid:mode===5,generations:[3,5].includes(mode)?val('generations'):0,genes:[[0,1],[1,0],[val('freq'),val('gap')],null,[0,0]][mode]}
   const preferences=$('freqText').textContent+' / '+$('gapText').textContent
   $('note').textContent='Simulando…'
   $('output').hidden=true
@@ -79,8 +79,24 @@ function run(){
     $('balls').innerHTML=r.game.map(n=>'<b>'+pad(n)+'</b>').join('')
     $('model').textContent=name+' · Código '+c.seed+' · Dados até o concurso '+rows.length
     $('details').textContent=mode===2 ? preferences : explanations[mode]
+    const panel=$('evaluation')
+    panel.hidden=!c.hybrid
+    if(c.hybrid){
+      const {active,average,genes,training}=r.fit
+      $('details').textContent='Validação em 200 concursos: '+fmt(average)+' acertos por jogo. '+
+        (active?'Modelo combinado em uso.':'Sem ganho sobre 0,600. Escolha ao acaso.')
+      const rate=(100*r.rate).toLocaleString('pt-BR',{maximumFractionDigits:3})
+      panel.innerHTML='<small>ESTRATÉGIA COMBINADA</small><h2>'+rate+
+        '% das séries aleatórias igualaram ou superaram o modelo combinado</h2>'+
+        '<p>O candidato obteve '+fmt(r.candidateMean)+' acertos por jogo no teste final. '+(active?'A tabela mostra o candidato.':'Como ele falhou na validação, a tabela compara dois métodos uniformes.')+'</p>'+
+        '<p>Monte Carlo simulou '+c.total+' séries de '+c.tests+' concursos justos. Uma taxa baixa também pode surgir por acaso, especialmente após testar várias configurações.</p>'+
+        '<details><summary>Como o sistema calculou</summary><p>Treino: '+training+' concursos · '+c.generations+' gerações. Validação encerrada no concurso '+(rows.length-c.tests)+'. O teste abaixo ficou fora de ambas as etapas.</p>'+
+        '<p>Pesos do candidato '+(active?'selecionado':'descartado')+' (não são probabilidades): '+
+        ['frequência na janela','frequência recente','atraso','correlação com o último sorteio'].map((label,i)=>label+' '+fmt(genes[i])).join(' · ')+'.</p></details>'
+    }
     report('history','SORTEIOS REAIS','Concursos '+(rows.length-c.tests+1)+' a '+rows.length+'. Um jogo por método e concurso, usando apenas os '+c.window+' resultados anteriores.',r.history)
-    report('simulation','SORTEIOS SIMULADOS',c.total+' sorteios simulados. A cada rodada, dois novos jogos enfrentam o mesmo sorteio. Média teórica de 0,600.',r.simulation)
+    report('simulation','SORTEIOS SIMULADOS',c.hybrid?c.total+' sorteios simulados com o jogo exibido fixo e um novo jogo ao acaso por rodada.':c.total+' sorteios simulados. A cada rodada, dois novos jogos enfrentam o mesmo sorteio. Média teórica de 0,600.',r.simulation)
+    if(c.hybrid && !r.fit.active) $('history').querySelector('th:nth-child(2)').textContent='Uniforme'
     sample=rows.slice(-c.window)
     $('period').textContent='ÚLTIMOS '+c.window+' CONCURSOS DA BASE'
     const {count}=features(sample), max=Math.max(...count)

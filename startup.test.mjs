@@ -31,7 +31,7 @@ test('local startup and first game with a hanging network',async t=>{
   assert.equal(elements.run.disabled,false)
   await result
   assert.equal(elements.output.hidden,false)
-  for(const mode of [0,1,2,3,4]){
+  for(const mode of [0,1,2,3,4,5]){
     elements.mode.selectedIndex=mode
     elements.form.onchange()
     assert.ok(elements.explain.textContent)

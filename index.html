@@ -54,7 +54,7 @@
 <option>Ajustar preferências</option>
 <option>Ajuste automático</option>
 <option>Ao acaso</option>
-</select></label>
+<option selected>Combinar vários critérios</option></select></label>
 <p id="explain" aria-live="polite"></p>
 <label hidden>Quantas vezes os números saíram
 <input id="freq" type="range" min="-2" max="2" step=".1" value="1">
@@ -90,7 +90,7 @@
 <div id="output" hidden>
 <section class="hero"><div><small>JOGO GERADO</small><div id="balls"></div><button id="next">Variar o jogo ↻</button></div>
 <div><b id="model"></b><p id="details"></p>Em sorteios justos, cada combinação tem a mesma chance de acertar as seis dezenas, 1 em 50.063.860.</div></section>
-<div class="grid"><section id="history"></section><section id="simulation"></section></div>
+<section id="evaluation" hidden></section><div class="grid"><section id="history"></section><section id="simulation"></section></div>
 <section><small id="period"></small><h2>Frequência por dezena</h2>
 <p>Ocorrências na janela mais recente. Quanto mais escuro, mais vezes a dezena apareceu.</p>
 <div id="map"></div>
