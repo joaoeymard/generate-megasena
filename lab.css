@@ -1,0 +1,34 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f1;color:#123c34;font:16px/1.5 system-ui,sans-serif}
+main,header{width:min(1120px,92%);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid #ccd7cf;margin-bottom:38px}
+strong{font-size:22px;letter-spacing:-1px}
+small{font-size:11px;font-weight:800;letter-spacing:1.7px;color:#177459}
+a{color:inherit;font-size:14px}
+h1,h2{letter-spacing:-.045em;margin:4px 0}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.15}
+p,footer{font-size:14px;color:#526760}
+section,form{padding:clamp(14px,2vw,26px);border:1px solid #dce4de;border-radius:20px;background:white;margin:16px 0}
+form,.grid,#map{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end}
+label{font-size:13px;font-weight:600;display:inline-block}
+[hidden]{display:none!important}
+input,select,button{background:#f5f8f5;border:1px solid #d9e1dc;color:inherit;font:inherit;border-radius:10px;padding:10px;width:100%;height:44px;margin-top:6px}
+button{background:#006747;color:white;font-weight:650;font-size:14px;border:none;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.6}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-items:center;background:#073e34;color:white;font-size:14px;padding:clamp(18px,3vw,40px)}
+.hero small,.hero p{color:#aee8c7}
+#balls{display:flex;gap:2%;margin:15px 0}
+#balls b{display:grid;place-items:center;width:15%;max-width:62px;aspect-ratio:1;background:#cff489;color:#123c34;border-radius:50%;font-size:clamp(15px,3vw,25px)}
+#next{width:auto;background:transparent;border:1px solid #749b90;padding:0 14px}
+.grid{grid-template-columns:1fr 1fr;align-items:stretch}
+.grid section{margin:0}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:7px;border-bottom:1px solid #edf1ed}
+:is(td,th):first-child{text-align:left}
+td:nth-child(2){background:linear-gradient(to right,#d9f4dc var(--v),transparent var(--v))}
+#map{grid-template-columns:repeat(10,1fr);gap:5px;margin-bottom:25px}
+#map div{border-radius:8px;padding:8px 0;text-align:center;font-size:12px}
+#map b{display:block;font-size:16px}
+footer{padding:20px 0 40px}
+@media(max-width:750px){.grid,.hero{grid-template-columns:1fr}#map{grid-template-columns:repeat(6,1fr)}form{grid-template-columns:1fr 1fr;gap:9px}label{min-width:0}header{margin-bottom:22px}}

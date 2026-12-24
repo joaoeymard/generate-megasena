@@ -1,1 +1,20 @@
-# Gerador de números da megasena
+# Mega-Sena · Laboratório estatístico
+
+Sirva a raiz com `python3 -m http.server 8080` e acesse http://localhost:8080. O navegador precisa de módulos ES e Web Workers. Para testar, use Node 24 e `node --test lab.test.mjs`. Não há etapa de build nem necessidade de instalar as dependências antigas.
+
+## Como reproduzir
+
+Anote o concurso-base, a estratégia, a janela, o tamanho do teste, o número de simulações, a semente e os parâmetros visíveis. Com a mesma base e configuração, os resultados se repetem. Nova semente incrementa o valor e refaz a experiência. Para comparar métodos, mantenha a mesma semente e o mesmo período.
+
+- A cada escolha, o gerador sorteia uma dezena proporcionalmente ao peso e a remove da rodada. O peso é proporcional a (ocorrências + 1) elevado ao expoente de frequência vezes max(1, atraso) elevado ao expoente de atraso. A ausência na janela inteira conta como atraso igual ao tamanho da janela.
+- Atraso usa (0,1), frequência (1,0), uniforme (0,0). Expoentes negativos invertem a preferência.
+- O algoritmo genético usa 20 indivíduos, 5 elites, cruzamento por gene e mutação de 50% por gene com variação de até 0,5. Maximiza a média do logaritmo do peso normalizado em relação ao uniforme para as dezenas observadas nos 100 concursos anteriores ao teste. Cada previsão usa a janela precedente. É uma função de ajuste, sem interpretação como probabilidade conjunta.
+- O teste histórico congela os expoentes e recalcula os pesos antes de cada concurso. Compara um jogo por método contra o mesmo resultado real. A sugestão no topo já inclui o último concurso na janela e não entra no teste histórico.
+- Monte Carlo fixa os pesos da janela mais recente. Cada rodada gera dois jogos e um sorteio uniforme independente. As tabelas mostram contagens de 0 a 6 acertos. O erro padrão é o desvio amostral das diferenças pareadas dividido pela raiz do número de rodadas. É descritivo e não corrige seleção de modelos nem dependência temporal.
+- O mapa conta presenças por dezena. A correlação φ é a de Pearson entre os dois indicadores binários de presença no concurso.
+
+Em sorteios justos e independentes, o número esperado de acertos é 6 × 6/60 = 0,6. A chance de sena é 1 em 50.063.860 por combinação. Selecionar a melhor configuração após repetir o teste pode produzir uma vantagem aparente por acaso.
+
+## Dados
+
+[Base inicial](https://github.com/guilhermeasn/loteria.json/blob/master/data/megasena.json) com concursos 1–2797. Cada linha de historico.txt corresponde ao concurso de mesmo número e contém seis dezenas com dois dígitos. Ao abrir, o app tenta conferir o último resultado na [CAIXA](https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena). Para lacunas maiores que dez concursos tenta a API comunitária loteriascaixa-api.herokuapp.com e completa a sequência pela CAIXA. A consulta individual pode demorar na primeira carga. O progresso é salvo a cada dez registros no localStorage. A confirmação se refere apenas ao último resultado. Se a rede ou CORS impedir a consulta, a interface informa o limite da base local. Recarregue para tentar novamente.
