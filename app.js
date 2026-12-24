@@ -5,8 +5,30 @@ const val=id=>Number($(id).value)
 const fmt=n=>n.toFixed(3).replace('.',',')
 const pad=n=>String(n).padStart(2,'0')
 let rows, sample, worker
+const quantity=n=>n.toLocaleString('pt-BR')
+const explanations=[
+  'Dá preferência aos números que estão há mais sorteios sem aparecer.',
+  'Dá preferência aos números que mais apareceram no período escolhido.',
+  'Arraste para o lado que prefere. No centro, o critério não influencia a escolha.',
+  'O sistema testa várias formas de combinar frequência e tempo sem sair usando sorteios passados.',
+  'Todos os números têm a mesma chance de entrar no jogo. O histórico serve apenas para conferir resultados e mostrar o mapa.',
+  'O sistema combina frequência, tempo sem sair e números que saem juntos. Se não superar a média esperada na primeira avaliação, escolhe ao acaso.'
+]
+function preference(id,low,high){
+  const v=val(id)
+  const level=Math.round(Math.abs(v)*10)
+  const text=level ? (v<0?low:high)+' · intensidade '+level+' de 20' : 'Sem preferência'
+  $(id+'Text').textContent=text
+  $(id).setAttribute('aria-valuetext',text)
+}
 function modes(){
   const mode=$('mode').selectedIndex
+  $('explain').textContent=explanations[mode]
+  preference('freq','Saíram menos vezes','Saíram mais vezes')
+  preference('gap','Saíram recentemente','Há mais tempo sem sair')
+  $('pastHint').textContent=mode===4?'Muda apenas o mapa de frequência e a comparação entre dois números.':
+    'Para cada jogo, considera os '+quantity(val('windowSize'))+' sorteios imediatamente anteriores.'
+  $('recap').textContent=quantity(val('tests'))+' sorteios reais e '+quantity(val('total'))+' simulados.'
   for(const id of ['freq','gap','generations']){
     const hide=mode!==(id==='generations'?3:2)
     $(id).parentElement.hidden=hide
@@ -14,9 +36,14 @@ function modes(){
   }
 }
 modes()
-$('form').oninput=()=>{
+$('defaults').onclick=()=>{
+  $('form').reset()
   modes()
-  $('note').textContent='Execute o teste para aplicar as alterações.'
+  if(rows) run()
+}
+$('form').onchange=$('form').oninput=()=>{
+  modes()
+  $('note').textContent='Toque em “Gerar jogo e comparar” para aplicar suas escolhas.'
 }
 function report(id,title,description,r){
   const total=r.bins[0].reduce((a,b)=>a+b)
@@ -24,7 +51,7 @@ function report(id,title,description,r){
   '<table><tr><th>Acertos</th><th>Estratégia</th><th>Aleatório</th></tr>'+
   r.bins[0].map((n,i)=>'<tr><td>'+i+'</td><td style="--v:'+100*n/total+'%">'+n+'</td><td>'+r.bins[1][i]+'</td></tr>').join('')+
   '<tr><th>Média</th><th>'+fmt(r.mean[0])+'</th><th>'+fmt(r.mean[1])+'</th></tr></table>'+
-  '<p>Diferença média de '+fmt(r.difference)+' acertos. Erro padrão estimado de '+fmt(r.se)+'.</p>'
+  '<details><summary>Detalhes estatísticos</summary><p>Diferença média de '+fmt(r.difference)+' acertos. Erro padrão estimado de '+fmt(r.se)+'.</p></details>'
 }
 for(const id of ['first','second']){
   $(id).innerHTML=numbers.map(n=>'<option>'+pad(n)+'</option>').join('')
@@ -41,6 +68,7 @@ function run(){
   const mode=$('mode').selectedIndex, name=$('mode').value
   const c={window:val('windowSize'),tests:val('tests'),total:val('total'),seed:val('seed'),
     generations:mode===3?val('generations'):0,genes:[[0,1],[1,0],[val('freq'),val('gap')],null,[0,0]][mode]}
+  const preferences=$('freqText').textContent+' / '+$('gapText').textContent
   $('note').textContent='Simulando…'
   $('output').hidden=true
   worker=new Worker('./worker.js?v=3',{type:'module'})
@@ -49,11 +77,10 @@ function run(){
     $('note').textContent=''
     $('output').hidden=false
     $('balls').innerHTML=r.game.map(n=>'<b>'+pad(n)+'</b>').join('')
-    $('model').textContent=name+' · Semente '+c.seed+' · Concurso-base '+rows.length
-    $('details').textContent='Pesos de frequência e atraso: '+r.fit.genes.map(fmt).join(' e ')+'. '+
-      (r.fit.trace?'Treino em '+c.generations+' gerações até o concurso '+(rows.length-c.tests)+'.':'')
-    report('history','TESTE HISTÓRICO','Concursos '+(rows.length-c.tests+1)+' a '+rows.length+'. Um jogo por método e concurso, usando apenas os '+c.window+' resultados anteriores.',r.history)
-    report('simulation','MONTE CARLO',c.total+' sorteios uniformes simulados. A cada rodada, dois novos jogos enfrentam o mesmo sorteio. Média teórica de 0,600.',r.simulation)
+    $('model').textContent=name+' · Código '+c.seed+' · Dados até o concurso '+rows.length
+    $('details').textContent=mode===2 ? preferences : explanations[mode]
+    report('history','SORTEIOS REAIS','Concursos '+(rows.length-c.tests+1)+' a '+rows.length+'. Um jogo por método e concurso, usando apenas os '+c.window+' resultados anteriores.',r.history)
+    report('simulation','SORTEIOS SIMULADOS',c.total+' sorteios simulados. A cada rodada, dois novos jogos enfrentam o mesmo sorteio. Média teórica de 0,600.',r.simulation)
     sample=rows.slice(-c.window)
     $('period').textContent='ÚLTIMOS '+c.window+' CONCURSOS DA BASE'
     const {count}=features(sample), max=Math.max(...count)

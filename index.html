@@ -37,29 +37,58 @@
      crossorigin="anonymous"></script>
 
 
-<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="lab.css?v=4">
 </head>
 <body>
 <header><strong>✳ &nbsp; Mega-Sena</strong><a href="https://nubank.com.br/cobrar/34k5f/65889f1b-2c4e-447b-8c5d-3755ca91ee5d">Apoiar projeto ↗</a></header>
 <main>
-<small>LABORATÓRIO ESTATÍSTICO</small>
-<h1>Teste sua estratégia</h1>
+<small>SIMULADOR</small>
+<h1>Monte seu jogo</h1>
 <p id="status" role="status">Preparando base local…</p>
 <button hidden id="retry" onclick="location.reload()">Tentar novamente</button>
 <form id="form">
-<label>Estratégia<select id="mode"><option>Atraso</option><option>Frequência</option><option>Personalizada</option><option>Genética</option><option>Uniforme</option></select></label>
-<label>Janela de análise<select id="windowSize"><option>30</option><option selected>100</option><option>500</option><option>1000</option></select></label>
-<label>Concursos de teste<select id="tests"><option>100</option><option selected>500</option><option>1000</option></select></label>
-<label>Monte Carlo<select id="total"><option>10000</option><option selected>50000</option><option>200000</option></select></label>
-<label>Semente<input id="seed" type="number" required min="0" max="4294967295" value="42"></label>
-<label hidden>Peso da frequência<input id="freq" type="number" required min="-2" max="2" step=".1" value="1"></label>
-<label hidden>Peso do atraso<input id="gap" type="number" required min="-2" max="2" step=".1" value=".5"></label>
-<label hidden>Gerações<select id="generations"><option>5</option><option selected>15</option><option>30</option></select></label>
-<button id="run" disabled>Executar teste →</button>
+<label>Como escolher os números?
+<select id="mode" aria-describedby="explain">
+<option>Há mais tempo sem sair</option>
+<option>Saem mais vezes</option>
+<option>Ajustar preferências</option>
+<option>Ajuste automático</option>
+<option>Ao acaso</option>
+</select></label>
+<p id="explain" aria-live="polite"></p>
+<label hidden>Quantas vezes os números saíram
+<input id="freq" type="range" min="-2" max="2" step=".1" value="1">
+<span class="ends"><span>Menos vezes</span><span>Mais vezes</span></span>
+<output id="freqText" for="freq"></output></label>
+<label hidden>Quando os números saíram
+<input id="gap" type="range" min="-2" max="2" step=".1" value=".5">
+<span class="ends"><span>Há pouco tempo</span><span>Há muito tempo</span></span>
+<output id="gapText" for="gap"></output></label>
+<label hidden>Quantas rodadas de ajuste fazer?
+<select id="generations"><option value="5">Pouco · 5 rodadas</option><option selected value="15">Médio · 15 rodadas</option><option value="30">Muito · 30 rodadas</option></select>
+<span class="hint">A cada rodada, o sistema compara ajustes e mantém os que se saíram melhor no treino.</span></label>
+<details><summary>Personalizar o teste</summary>
+<div class="settings">
+<label>Quantos sorteios anteriores consultar?
+<select id="windowSize"><option value="30">Últimos 30</option><option selected value="100">Últimos 100</option><option value="500">Últimos 500</option><option value="1000">Últimos 1.000</option></select>
+<span class="hint" id="pastHint"></span></label>
+<label>Em quantos sorteios reais testar?
+<select id="tests"><option value="100">100 sorteios</option><option selected value="500">500 sorteios</option><option value="1000">1.000 sorteios</option></select>
+<span class="hint">O sistema volta no tempo e confere quantos números o método teria acertado em cada sorteio.</span></label>
+<label>Quantos sorteios simular?
+<select id="total"><option value="10000">10 mil · rápido</option><option selected value="50000">50 mil · padrão</option><option value="200000">200 mil · mais demorado</option></select>
+<span class="hint">Mais simulações deixam a média mais estável. A chance de ganhar continua igual.</span></label>
+<label>Código para repetir o teste
+<input id="seed" type="number" inputmode="numeric" required min="0" max="4294967295" value="42">
+<span class="hint">Pode deixar 42. Com os mesmos dados e escolhas, o mesmo código repete o resultado. Use outro número inteiro de 0 a 4.294.967.295 para variar.</span></label>
+</div></details>
+<p id="recap"></p>
+<button id="run" disabled>Gerar jogo e comparar →</button>
+<button id="defaults" type="button">Restaurar escolhas iniciais</button>
 </form>
 <p id="note" role="status"></p>
 <div id="output" hidden>
-<section class="hero"><div><small>JOGO GERADO</small><div id="balls"></div><button id="next">Nova semente ↻</button></div>
+<section class="hero"><div><small>JOGO GERADO</small><div id="balls"></div><button id="next">Variar o jogo ↻</button></div>
 <div><b id="model"></b><p id="details"></p>Em sorteios justos, cada combinação tem a mesma chance de acertar as seis dezenas, 1 em 50.063.860.</div></section>
 <div class="grid"><section id="history"></section><section id="simulation"></section></div>
 <section><small id="period"></small><h2>Frequência por dezena</h2>
@@ -2880,5 +2909,5 @@
   }
   setTimeout(startupFailure,12000)
 </script>
-<script type="module" src="./app.js?v=3" onerror="startupFailure()"></script>
+<script type="module" src="./app.js?v=4" onerror="startupFailure()"></script>
 </body></html>

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 
 test('local startup and first game with a hanging network',async t=>{
   const html=readFileSync('index.html','utf8')
-  const elements=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,{parentElement:{},selectedIndex:0}]))
+  const elements=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,{parentElement:{},selectedIndex:0,setAttribute(){}}]))
   const snapshot=html.split('id="snapshot" type="text/plain">')[1].split('</script>')[0]
   assert.equal(snapshot.trim(),readFileSync('historico.txt','utf8').trim())
   elements.snapshot.textContent=snapshot
@@ -31,6 +31,19 @@ test('local startup and first game with a hanging network',async t=>{
   assert.equal(elements.run.disabled,false)
   await result
   assert.equal(elements.output.hidden,false)
+  for(const mode of [0,1,2,3,4]){
+    elements.mode.selectedIndex=mode
+    elements.form.onchange()
+    assert.ok(elements.explain.textContent)
+    assert.equal(elements.freq.disabled,mode!==2)
+    assert.equal(elements.gap.disabled,mode!==2)
+    assert.equal(elements.generations.disabled,![3,5].includes(mode))
+  }
+  elements.freq.value=-2
+  elements.gap.value=0
+  elements.form.oninput()
+  assert.match(elements.freqText.textContent,/menos vezes/)
+  assert.equal(elements.gapText.textContent,'Sem preferência')
   assert.equal(elements.balls.innerHTML.match(/<b>/g).length,6)
   t.mock.timers.tick(12000)
   assert.match(elements.status.textContent,/2797/)
