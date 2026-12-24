@@ -1,4 +1,4 @@
-import {features,weights,ticket,random,evolve,monteCarlo,backtest} from './index.js'
+import {features,weights,ticket,random,evolve,monteCarlo,backtest} from './index.js?v=3'
 self.onmessage=({data:{rows,config:c}})=>{
   const {tests,window,seed,generations,total}=c
   const fit=generations ? evolve(rows.slice(0,-tests),window,seed,generations) : {genes:c.genes}
