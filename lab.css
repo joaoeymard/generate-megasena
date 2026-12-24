@@ -32,3 +32,17 @@ td:nth-child(2){background:linear-gradient(to right,#d9f4dc var(--v),transparent
 #map b{display:block;font-size:16px}
 footer{padding:20px 0 40px}
 @media(max-width:750px){.grid,.hero{grid-template-columns:1fr}#map{grid-template-columns:repeat(6,1fr)}form{grid-template-columns:1fr 1fr;gap:9px}label{min-width:0}header{margin-bottom:22px}}
+form{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:clamp(16px,3vw,32px)}
+form label{display:block;font-size:16px;font-weight:650;min-width:0}
+form select,form input{font-size:16px;font-weight:450;height:48px}
+form p{margin:0}#explain{margin-top:-6px;color:#30594e}
+summary{cursor:pointer;font-size:15px;font-weight:650;padding:12px 0;color:#006747}
+form details{border-block:1px solid #dce4de}
+.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:8px 0 20px}
+.hint,output,.ends{display:block;font-size:14px;font-weight:400;color:#526760;margin-top:6px}
+.ends{display:flex;justify-content:space-between;margin-top:-8px;font-size:13px}
+output{color:#006747;font-weight:650}
+form input[type=range]{accent-color:#006747;padding:0;margin:0}
+#defaults{background:transparent;color:#006747;margin:0;height:auto;padding:6px}
+#run{font-size:16px;margin:0;height:48px}
+@media(max-width:750px){.settings{grid-template-columns:1fr;gap:18px}header{margin-bottom:20px}form select{padding-inline:6px}}
