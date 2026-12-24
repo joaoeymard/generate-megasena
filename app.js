@@ -1,5 +1,5 @@
-import {features,correlation,numbers} from './index.js'
-import {cached,parse,sync} from './loterias.js'
+import {features,correlation,numbers} from './index.js?v=3'
+import {cached,parse,sync} from './loterias.js?v=3'
 const $=id=>document.getElementById(id)
 const val=id=>Number($(id).value)
 const fmt=n=>n.toFixed(3).replace('.',',')
@@ -43,7 +43,7 @@ function run(){
     hybrid:mode===5,generations:[3,5].includes(mode)?val('generations'):0,genes:[[0,1],[1,0],[val('freq'),val('gap')],null,[0,0]][mode]}
   $('note').textContent='Simulando…'
   $('output').hidden=true
-  worker=new Worker('./worker.js',{type:'module'})
+  worker=new Worker('./worker.js?v=3',{type:'module'})
   worker.onerror=()=>{$('note').textContent='Falha na simulação. Tente novamente.'}
   worker.onmessage=({data:r})=>{
     $('note').textContent=''
@@ -84,17 +84,31 @@ function run(){
 }
 $('form').onsubmit=e=>{e.preventDefault();run()}
 $('next').onclick=()=>{$('seed').value=(val('seed')+1)>>>0;$('form').requestSubmit()}
-try{
-  rows=cached(parse(await (await fetch('./historico.txt')).text()))
-  $('run').disabled=false
-  run()
-  $('status').textContent='Base local até o concurso '+rows.length+' · Consultando a CAIXA…'
-  const updated=await sync(rows)
-  if(updated.length>rows.length){
-    rows=updated
-    if($('form').checkValidity()) run()
+async function refresh(){
+  const base='Base local até o concurso '+rows.length
+  $('status').textContent=base+' · Atualizando em segundo plano…'
+  const timer=setTimeout(()=>{$('status').textContent=base+' · Atualização ainda não confirmada.'},12000)
+  try{
+    const updated=await sync(rows)
+    if(updated.length>rows.length){
+      rows=updated
+      if($('form').checkValidity()) run()
+    }
+    $('status').textContent='Resultado conferido para o concurso '+rows.length+' · CAIXA'
+  }catch{
+    $('status').textContent=base+' · Atualização não confirmada.'
+  }finally{
+    clearTimeout(timer)
   }
-  $('status').textContent='Resultado conferido para o concurso '+rows.length+' · CAIXA'
-}catch{
-  $('status').textContent=rows?'Base local até o concurso '+rows.length+' · Atualização não confirmada.':'Histórico indisponível. Recarregue a página.'
+}
+try{
+  rows=cached(parse($('snapshot').textContent))
+  $('run').disabled=false
+  $('retry').hidden=true
+  run()
+  refresh()
+}catch(error){
+  console.error(error)
+  $('status').textContent='Falha ao iniciar o laboratório.'
+  $('retry').hidden=false
 }
