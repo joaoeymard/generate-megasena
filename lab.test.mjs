@@ -64,3 +64,29 @@ test('worker with fixed holdout',async()=>{
   assert.deepEqual(result.fit,original)
   validate([result.game])
 })
+import {hybrid,signals,nullRate} from './hybrid.js'
+const config={window:100,tests:500,seed:42,generations:15,total:50000}
+test('hybrid holdout, deterministic game and Monte Carlo',()=>{
+  const a=hybrid(rows,config)
+  console.log(a.fit.average,a.fit.active,a.history.mean,a.rate,a.candidateMean,a.game)
+  const changed=rows.slice()
+  changed[rows.length-1]=rows[1]
+  const b=hybrid(changed,{...config,total:1000})
+  assert.deepEqual(a.fit,b.fit)
+  assert.ok(Math.abs(a.candidateMean-b.candidateMean)<=6/500+.00001)
+  assert.ok(Math.abs(a.history.mean[0]-b.history.mean[0])<=6/500+.00001)
+  assert.deepEqual(a.game,hybrid(rows,{...config,total:10}).game)
+  validate([a.game])
+  assert.equal(a.history.bins[0].reduce((a,b)=>a+b),500)
+  assert.ok(Math.abs(a.simulation.mean[0]-.6)<.02)
+})
+test('constant columns and maximum window',()=>{
+  assert.ok(signals(Array(30).fill(rows[0])).flat().every(Number.isFinite))
+  const result=hybrid(rows,{...config,tests:1000,window:1000,total:100})
+  validate([result.game])
+})
+test('null distribution matches exact overlap',()=>{
+  assert.equal(nullRate(5,100,0,42),1)
+  const none=[0,1,2,3,4,5].reduce((a,i)=>a*(54-i)/(60-i),1)
+  assert.ok(Math.abs(nullRate(1,50000,1,42)-(1-none))<.01)
+})

@@ -44,7 +44,7 @@ export function correlation(rows,a,b) {
   return {both:z,phi:(n*z-x*y)/Math.sqrt(x*y*(n-x)*(n-y))}
 }
 const hits=(a,b)=>a.filter(n=>b.includes(n)).length
-function compare(total,trial) {
+export function compare(total,trial) {
   const bins=[range(7).fill(0),range(7).fill(0)]
   let delta=0,squares=0
   for(let i=0;i<total;i++){
